@@ -1,0 +1,70 @@
+
+---
+- name: Deploy XYZ Blogging Web Application
+  hosts: webservers
+  become: true
+
+  vars:
+    app_name: xyz-blog
+    app_root: /var/www/xyz-blog
+    nginx_port: 80
+    server_name: "_"
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "{{ app_root }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: '0755'
+
+    - name: Deploy blogging website files
+      ansible.builtin.copy:
+        src: files/
+        dest: "{{ app_root }}/"
+        owner: www-data
+        group: www-data
+        mode: '0644'
+
+    - name: Configure Nginx using Jinja2 template
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: "/etc/nginx/sites-available/{{ app_name }}"
+        mode: '0644'
+      notify: Reload Nginx
+
+    - name: Enable blogging website
+      ansible.builtin.file:
+        src: "/etc/nginx/sites-available/{{ app_name }}"
+        dest: "/etc/nginx/sites-enabled/{{ app_name }}"
+        state: link
+      notify: Reload Nginx
+
+    - name: Disable default Nginx website
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload Nginx
+
+    - name: Validate Nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Start and enable Nginx service
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

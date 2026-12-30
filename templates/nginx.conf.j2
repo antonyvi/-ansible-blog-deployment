@@ -1,0 +1,15 @@
+
+server {
+    listen {{ nginx_port }} default_server;
+    server_name {{ server_name }};
+
+    root {{ app_root }};
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    access_log /var/log/nginx/{{ app_name }}_access.log;
+    error_log /var/log/nginx/{{ app_name }}_error.log;
+}
